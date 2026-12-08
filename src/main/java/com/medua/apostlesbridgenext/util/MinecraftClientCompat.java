@@ -7,26 +7,14 @@ public final class MinecraftClientCompat {
     private MinecraftClientCompat() { }
 
     public static Object getChat(Minecraft client) {
-        //? if >=26.2 {
-        /*return client.gui.hud.getChat();
-        *///? } else {
-        return client.gui.getChat();
-        //? }
+        return client.gui.hud.getChat();
     }
 
     public static int getGuiTicks(Minecraft client) {
-        //? if >=26.2 {
-        /*return client.gui.hud.getGuiTicks();
-        *///? } else {
-        return client.gui.getGuiTicks();
-        //? }
+        return client.gui.hud.getGuiTicks();
     }
 
     public static void setScreen(Minecraft client, Screen screen) {
-        //? if >=26.2 {
-        /*client.gui.setScreen(screen);
-        *///? } else {
-        client.setScreen(screen);
-        //? }
+        client.gui.setScreen(screen);
     }
 }

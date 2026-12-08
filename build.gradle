@@ -170,7 +170,7 @@ tasks.matching { it.name == 'remapJar' }.configureEach {
     input.set(tasks.named('shadowJar').get().archiveFile)
 }
 
-if (project.name == "26.1") {
+if (project.name == "26.2") {
     def collectReleaseJars = tasks.register("collectReleaseJars", Sync) {
         group = "build"
         description = "Collects final release jars from all Stonecutter versions."
