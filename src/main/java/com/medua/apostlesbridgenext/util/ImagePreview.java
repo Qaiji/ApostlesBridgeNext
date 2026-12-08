@@ -105,14 +105,18 @@ public final class ImagePreview {
     }
 
     private DownloadResult download() {
-        DownloadResult lastResult = new DownloadResult(null, "Image preview failed", false, null);
+        DownloadResult failure = null;
         for (URI candidateUri : previewCandidates(url)) {
-            lastResult = download(candidateUri);
-            if (lastResult.image() != null) {
-                return lastResult;
+            DownloadResult result = download(candidateUri);
+            if (result.image() != null) {
+                return result;
+            }
+            if (failure == null || ("Preview failed: HTTP 404".equals(failure.error())
+                    && !"Preview failed: HTTP 404".equals(result.error()))) {
+                failure = result;
             }
         }
-        return lastResult;
+        return failure == null ? new DownloadResult(null, "Image preview failed", false, null) : failure;
     }
 
     private DownloadResult download(URI uri) {
@@ -308,13 +312,20 @@ public final class ImagePreview {
         return null;
     }
 
-    private static List<URI> previewCandidates(String value) {
+    static List<URI> previewCandidates(String value) {
         Set<URI> candidates = new LinkedHashSet<>();
         try {
             URI uri = URI.create(value);
             addCandidate(candidates, uri);
             addDiscordAttachmentCandidates(candidates, uri);
             addVideoThumbnailCandidates(candidates, uri);
+            URI embeddedUrl = embeddedDiscordExternalUrl(uri);
+            if (embeddedUrl != null) {
+                addCandidate(candidates, embeddedUrl);
+                if (videoLabel(embeddedUrl.toString()) != null) {
+                    addExtensionCandidates(candidates, embeddedUrl);
+                }
+            }
         } catch (IllegalArgumentException ignored) {
         }
         return new ArrayList<>(candidates);
@@ -328,13 +339,14 @@ public final class ImagePreview {
         }
 
         if (host.equals("media.discordapp.net") || host.equals("cdn.discordapp.com")) {
-            addCandidate(candidates, withDiscordFormat(uri, "png"));
-            addCandidate(candidates, withDiscordFormat(uri, "jpg"));
-            addCandidate(candidates, withHost(uri, "cdn.discordapp.com"));
-            addCandidate(candidates, withHost(withDiscordFormat(uri, "png"), "cdn.discordapp.com"));
-            addCandidate(candidates, withHost(withDiscordFormat(uri, "jpg"), "cdn.discordapp.com"));
-            addCandidate(candidates, withoutQuery(uri));
-            addCandidate(candidates, withHost(withoutQuery(uri), "cdn.discordapp.com"));
+            URI cdn = withHost(uri, "cdn.discordapp.com");
+            URI media = withHost(uri, "media.discordapp.net");
+            addCandidate(candidates, cdn);
+            addCandidate(candidates, media);
+            addCandidate(candidates, withDiscordFormat(media, "png"));
+            addCandidate(candidates, withDiscordFormat(media, "jpg"));
+            addCandidate(candidates, withDiscordFormat(cdn, "png"));
+            addCandidate(candidates, withDiscordFormat(cdn, "jpg"));
         }
     }
 
@@ -343,15 +355,18 @@ public final class ImagePreview {
             return;
         }
 
+        String path = uri.getRawPath();
+        if (path != null && path.startsWith("/attachments/")
+                && (host(uri).equals("media.discordapp.net") || host(uri).equals("cdn.discordapp.com"))) {
+            URI media = withHost(uri, "media.discordapp.net");
+            addCandidate(candidates, withDiscordFormat(media, "webp"));
+            return;
+        }
+
         addCandidate(candidates, withQuery(uri, "format=webp"));
         addCandidate(candidates, withQuery(uri, "format=png"));
         addExtensionCandidates(candidates, uri);
 
-        URI embeddedUrl = embeddedDiscordExternalUrl(uri);
-        if (embeddedUrl != null) {
-            addCandidate(candidates, embeddedUrl);
-            addExtensionCandidates(candidates, embeddedUrl);
-        }
     }
 
     private static void addExtensionCandidates(Set<URI> candidates, URI uri) {
@@ -363,8 +378,9 @@ public final class ImagePreview {
 
     private static URI embeddedDiscordExternalUrl(URI uri) {
         String host = host(uri);
-        String path = uri.getPath();
-        if (!host.endsWith("discordapp.net") || path == null) {
+        String path = uri.getRawPath();
+        if (!(host.equals("media.discordapp.net") || host.matches("images-ext-[0-9]+\\.discordapp\\.net"))
+                || path == null || !path.startsWith("/external/")) {
             return null;
         }
 
@@ -374,32 +390,30 @@ public final class ImagePreview {
         }
 
         try {
-            return URI.create("https://" + path.substring(markerIndex + "/https/".length()));
+            URI embedded = URI.create("https://" + path.substring(markerIndex + "/https/".length()));
+            return embedded.getHost() == null || embedded.getUserInfo() != null ? null : embedded;
         } catch (IllegalArgumentException exception) {
             return null;
         }
     }
 
-    private static URI withoutQuery(URI uri) {
-        try {
-            return new URI(uri.getScheme(), uri.getAuthority(), uri.getPath(), null, uri.getFragment());
-        } catch (Exception exception) {
-            return uri;
-        }
-    }
-
     private static URI withHost(URI uri, String host) {
-        try {
-            return new URI(uri.getScheme(), uri.getUserInfo(), host, uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment());
-        } catch (Exception exception) {
-            return uri;
-        }
+        return withRawComponents(uri, host, uri.getRawQuery());
     }
 
     private static URI withQuery(URI uri, String query) {
+        return withRawComponents(uri, uri.getRawAuthority(), query);
+    }
+
+    private static URI withRawComponents(URI uri, String authority, String query) {
+        if (authority == null || uri.getRawPath() == null) {
+            return uri;
+        }
         try {
-            return new URI(uri.getScheme(), uri.getAuthority(), uri.getPath(), query, uri.getFragment());
-        } catch (Exception exception) {
+            return URI.create(uri.getScheme() + "://" + authority + uri.getRawPath()
+                    + (query == null ? "" : "?" + query)
+                    + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment()));
+        } catch (IllegalArgumentException exception) {
             return uri;
         }
     }

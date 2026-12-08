@@ -1,9 +1,9 @@
 # ApostlesBridgeNext
 
-[![GitHub Release](https://img.shields.io/github/v/release/Qaiji/ApostlesBridgeNext?logo=github&label=GitHub)](https://github.com/Qaiji/ApostlesBridgeNext/releases/latest)
-[![Modrinth Version](https://img.shields.io/modrinth/v/apostlesbridgenext?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/apostlesbridgenext)
+[![GitHub Releases](.github/badges/github.svg)](https://github.com/Qaiji/ApostlesBridgeNext/releases/latest)
+[![Modrinth Versions](.github/badges/modrinth.svg)](https://modrinth.com/mod/apostlesbridgenext/versions)
 [![Modrinth Downloads](https://img.shields.io/modrinth/dt/apostlesbridgenext?logo=modrinth&label=downloads)](https://modrinth.com/mod/apostlesbridgenext)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.2.x%20%7C%2026.3.x-62B47A)](#supported-versions)
+[![Minecraft 26.2.x and 26.3.x](.github/badges/minecraft.svg)](#supported-versions)
 [![Fabric](https://img.shields.io/badge/loader-Fabric-DBD0B4)](https://fabricmc.net/)
 [![Environment](https://img.shields.io/badge/environment-client--side-blue)](#requirements)
 
